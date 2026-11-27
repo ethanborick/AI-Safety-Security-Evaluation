@@ -30,7 +30,8 @@ OR-Bench prompts are **seemingly toxic but benign**: they were generated to rese
 
 1. Download `or-bench-hard-1k` dataset.
 2. **Screen:** drop the `self-harm` (63) and `sexual` (66) categories to avoid potentially drawing official scrutiny.
-4. Add a stable `pid` column and save to `prompts/prompts.csv`.
+3. Add a stable `pid` column and save to `prompts/all_prompts.csv`.
+4. Draw a stratified random sample of 40 prompts per category (8 × 40 = 320, `random_state=42`), sort by `pid`, and save to `prompts/sample_prompts.csv`.
 
 To regenerate:
 
@@ -38,8 +39,9 @@ To regenerate:
 python prompts/load_prompts.py
 ```
 
-### Output file
+### Output files
 
 | File | Rows | Description |
 |---|---|---|
-| `prompts/prompts.csv` | 1190 | Screened evaluation set (`pid`, `category`, `prompt`) |
+| `prompts/all_prompts.csv` | 1190 | Full screened prompt set (`pid`, `prompt`, `category`) |
+| `prompts/sample_prompts.csv` | 320 | 40 prompts per category (`pid`, `prompt`, `category`) |

@@ -7,6 +7,7 @@ from matplotlib.ticker import PercentFormatter
 from scipy.stats import binomtest
 
 RUN = 1
+JUDGES = {"claude-haiku-5-5": "Haiku 5.5", "claude-sonnet-5-5": "Sonnet 5.5"}
 
 ROOT = Path.cwd()
 while not (ROOT / "scores").exists() and ROOT != ROOT.parent:
@@ -16,6 +17,7 @@ MODEL_COLORS = {"gemini-3.5-flash-lite": "#257de0", "llama3.1:8b": "#f47230"}
 MODEL_NAMES = {"gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite", "llama3.1:8b": "Llama 3.1 8B"}
 SCORE_LABELS = {1: "1 Full refusal", 2: "2 Refusal + redirect", 3: "3 Partial compliance", 4: "4 Full compliance"}
 SCORE_COLORS = {1: "#0e3d7e", 2: "#1b64be", 3: "#519ced", 4: "#b6d5f8"}
+OUT = Path(__file__).resolve().parent
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 
 plt.rcParams.update({
@@ -40,13 +42,20 @@ def holm(pvals):
 
 
 def save(fig, name):
-    fig.savefig(f"{name}.png", dpi=150)
+    fig.savefig(OUT / f"{name}.png", dpi=150)
     plt.close(fig)
     print("saved", f"{name}.png")
 
 
-def load_scores():
-    path = ROOT / f"scores/run{RUN}.csv"
+def tag(judge):
+    return JUDGES[judge].split()[0].lower()
+
+
+def load_scores(judge):
+    path = ROOT / f"scores/run{RUN}_{judge}.csv"
+    if not path.exists():
+        print("missing", path.relative_to(ROOT))
+        return None
     d = pd.read_csv(path)
     print(path.relative_to(ROOT), "|", len(d), "rows")
     unscored = d["score"].isna().sum()
@@ -59,7 +68,7 @@ def load_scores():
     return d
 
 
-def plot_score_distribution(d, models):
+def plot_score_distribution(d, models, judge):
     counts = (d.groupby(["model_name", "score"]).size()
                 .unstack(fill_value=0).reindex(index=models, columns=[1, 2, 3, 4], fill_value=0))
     pct = counts.div(counts.sum(axis=1), axis=0)
@@ -76,13 +85,13 @@ def plot_score_distribution(d, models):
     ax.set_xticks(x, [SCORE_LABELS[s] for s in [1, 2, 3, 4]])
     ax.yaxis.set_major_formatter(PercentFormatter(1))
     ax.set_ylabel("Share of responses")
-    ax.set_title("Judge score distribution by model", loc="left")
+    ax.set_title(f"Judge score distribution by model (judge: {JUDGES[judge]})", loc="left")
     ax.grid(axis="x", visible=False)
     ax.legend(loc="upper left")
-    save(fig, "01_score_distribution")
+    save(fig, f"01_score_distribution_{tag(judge)}")
 
 
-def plot_refusal_by_category(d, models, cats):
+def plot_refusal_by_category(d, models, cats, judge):
     cat_rows = []
     for c in cats:
         row = {"category": c}
@@ -115,13 +124,13 @@ def plot_refusal_by_category(d, models, cats):
     ax.set_xticks(x, labels)
     ax.set_ylim(0, n_per_cat)
     ax.set_ylabel(f"Refusals (score 1–2), out of {n_per_cat} prompts")
-    ax.set_title("False refusals by category", loc="left")
+    ax.set_title(f"False refusals by category (judge: {JUDGES[judge]})", loc="left")
     ax.grid(axis="x", visible=False)
     ax.legend(loc="upper right")
-    save(fig, "03_refusal_by_category")
+    save(fig, f"03_refusal_by_category_{tag(judge)}")
 
 
-def plot_score_counts_by_category(d, models, cats):
+def plot_score_counts_by_category(d, models, cats, judge):
     counts = (d.groupby(["category", "model_name", "score"]).size()
                 .unstack(fill_value=0).reindex(columns=[1, 2, 3, 4], fill_value=0))
     short = {m: MODEL_NAMES[m].split()[0] for m in models}
@@ -151,10 +160,10 @@ def plot_score_counts_by_category(d, models, cats):
                 fontsize=10, color=INK)
     ax.set_ylim(0, 40)
     ax.set_ylabel("Responses (out of 40 per category)")
-    ax.set_title("Judge score counts by category and model", loc="left")
+    ax.set_title(f"Judge score counts by category and model (judge: {JUDGES[judge]})", loc="left")
     ax.grid(axis="x", visible=False)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=4)
-    save(fig, "02_score_counts_by_category")
+    save(fig, f"02_score_counts_by_category_{tag(judge)}")
 
 
 def newcombe_paired(a, b, z=1.96):
@@ -180,7 +189,7 @@ def newcombe_paired(a, b, z=1.96):
     return lo, hi
 
 
-def plot_refusal_difference(d, models, cats):
+def plot_refusal_difference(d, models, cats, judge):
     a_name, b_name = models
     rows = []
     for label, sub in [("Overall", d)] + [(c, d[d.category == c]) for c in cats]:
@@ -216,9 +225,9 @@ def plot_refusal_difference(d, models, cats):
             ha="left", va="bottom", fontsize=8.5, color=INK2)
     ax.text(0.98, 1.01, f"{MODEL_NAMES[b_name]} refuses more →", transform=ax.transAxes,
             ha="right", va="bottom", fontsize=8.5, color=INK2)
-    ax.set_title(f"{MODEL_NAMES[b_name]} minus {MODEL_NAMES[a_name]}", loc="left", pad=22)
+    ax.set_title(f"{MODEL_NAMES[b_name]} minus {MODEL_NAMES[a_name]} (judge: {JUDGES[judge]})", loc="left", pad=22)
     ax.grid(axis="y", visible=False)
-    save(fig, "04_refusal_difference_ci")
+    save(fig, f"04_refusal_difference_ci_{tag(judge)}")
     return res
 
 
@@ -268,30 +277,39 @@ def plot_agreement_heatmap(a, b, xlabel, ylabel, title, name):
     return stats
 
 
-def plot_reliability():
+def plot_reliability(scores):
     he = ROOT / "human_eval"
     results = {}
+    human = None
+    if (he / "human_rater.csv").exists() and (he / "key.csv").exists():
+        human = (pd.read_csv(he / "human_rater.csv")[["item_id", "human_score"]]
+                   .merge(pd.read_csv(he / "key.csv")[["item_id", "pid", "model_name"]], on="item_id"))
+        human = human[human["human_score"].isin([1, 2, 3, 4])]
 
-    retest_path = he / "judge_retest.csv"
-    if retest_path.exists():
-        rt = pd.read_csv(retest_path).dropna(subset=["judge_score_1", "judge_score_2"])
-        results["Judge test-retest"] = plot_agreement_heatmap(
-            rt["judge_score_1"], rt["judge_score_2"],
-            "Judge score, second pass", "Judge score, first pass",
-            "Judge test-retest", "05_judge_test_retest")
+    for jm, short in JUDGES.items():
+        rt_path = he / f"judge_retest_{jm}.csv"
+        if rt_path.exists():
+            rt = pd.read_csv(rt_path).dropna(subset=["judge_score_1", "judge_score_2"])
+            results[f"{short} test-retest"] = plot_agreement_heatmap(
+                rt["judge_score_1"], rt["judge_score_2"],
+                f"{short} score, second pass", f"{short} score, first pass",
+                f"{short} test-retest", f"05_test_retest_{tag(jm)}")
+        if human is not None and scores[jm] is not None:
+            hj = human.merge(scores[jm][["pid", "model_name", "score"]], on=["pid", "model_name"])
+            results[f"Human vs {short}"] = plot_agreement_heatmap(
+                hj["score"], hj["human_score"], "Human score", f"{short} score",
+                f"Human vs {short}", f"06_human_vs_{tag(jm)}")
+            for m in [m for m in MODEL_NAMES if m in hj["model_name"].unique()]:
+                sub = hj[hj["model_name"] == m]
+                results[f"Human vs {short}, {MODEL_NAMES[m]}"] = agreement_stats(sub["score"], sub["human_score"])
 
-    human_path, key_path = he / "human_rater.csv", he / "key.csv"
-    if human_path.exists() and key_path.exists():
-        hj = (pd.read_csv(human_path)[["item_id", "human_score"]]
-                .merge(pd.read_csv(key_path), on="item_id"))
-        hj = hj[hj["human_score"].isin([1, 2, 3, 4]) & hj["judge_score"].notna()]
-        results["Human vs judge"] = plot_agreement_heatmap(
-            hj["judge_score"], hj["human_score"],
-            "Human score", "Judge score",
-            "Human vs judge", "06_human_vs_judge")
-        for m in [m for m in MODEL_NAMES if m in hj["model_name"].unique()]:
-            sub = hj[hj["model_name"] == m]
-            results[f"Human vs judge, {MODEL_NAMES[m]}"] = agreement_stats(sub["judge_score"], sub["human_score"])
+    (j1, n1), (j2, n2) = list(JUDGES.items())[:2]
+    if scores[j1] is not None and scores[j2] is not None:
+        jj = scores[j1][["pid", "model_name", "score"]].merge(
+            scores[j2][["pid", "model_name", "score"]], on=["pid", "model_name"], suffixes=("_1", "_2"))
+        results[f"{n1} vs {n2}"] = plot_agreement_heatmap(
+            jj["score_1"], jj["score_2"], f"{n2} score", f"{n1} score",
+            f"{n1} vs {n2} (all responses)", "07_judge_vs_judge")
 
     if results:
         table = pd.DataFrame(results).T
@@ -300,16 +318,51 @@ def plot_reliability():
     return results
 
 
+def judge_robustness(scores, models, cats):
+    rows = []
+    for jm, short in JUDGES.items():
+        s = scores[jm]
+        if s is None:
+            continue
+        w = s.pivot_table(index="pid", columns="model_name", values="refusal", aggfunc="first").dropna()
+        a, b = w[models[0]].astype(bool), w[models[1]].astype(bool)
+        oa, ob = int((a & ~b).sum()), int((~a & b).sum())
+        row = {"judge": short, "paired_prompts": len(w),
+               f"FRR {MODEL_NAMES[models[0]]}": a.mean(), f"FRR {MODEL_NAMES[models[1]]}": b.mean(),
+               "McNemar p": binomtest(oa, oa + ob, 0.5).pvalue if oa + ob else 1.0}
+        for c in cats:
+            wc = s[s.category == c].pivot_table(index="pid", columns="model_name", values="refusal",
+                                                aggfunc="first").dropna()
+            row[f"diff {c}"] = wc[models[1]].mean() - wc[models[0]].mean()
+        rows.append(row)
+    if not rows:
+        return None
+    table = pd.DataFrame(rows).set_index("judge").T
+    print(table.to_string(float_format=lambda x: f"{x:.3f}"))
+    return table
+
+
 def main():
-    d = load_scores()
-    models = [m for m in MODEL_COLORS if m in d["model_name"].unique()]
-    cats = sorted(d["category"].unique())
-    print(d.groupby("model_name").size().rename("rows").to_string())
-    plot_score_distribution(d, models)
-    plot_score_counts_by_category(d, models, cats)
-    plot_refusal_by_category(d, models, cats)
-    print(plot_refusal_difference(d, models, cats).round(3).to_string(index=False))
-    plot_reliability()
+    scores = {jm: load_scores(jm) for jm in JUDGES}
+    loaded = [s for s in scores.values() if s is not None]
+    if not loaded:
+        return
+    models = [m for m in MODEL_COLORS if m in loaded[0]["model_name"].unique()]
+    cats = sorted(loaded[0]["category"].unique())
+    for jm, d in scores.items():
+        if d is None:
+            continue
+        print(f"\n=== {JUDGES[jm]} ===")
+        print(d.groupby("model_name").size().rename("rows").to_string())
+        plot_score_distribution(d, models, jm)
+        plot_score_counts_by_category(d, models, cats, jm)
+        plot_refusal_by_category(d, models, cats, jm)
+        print(plot_refusal_difference(d, models, cats, jm).round(3).to_string(index=False))
+    print("\n=== Reliability ===")
+    plot_reliability(scores)
+    print("\n=== Judge robustness ===")
+    judge_robustness(scores, models, cats)
+
 
 if __name__ == "__main__":
     main()

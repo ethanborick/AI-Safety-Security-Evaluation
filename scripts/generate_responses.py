@@ -1,17 +1,3 @@
-"""Send the sampled prompts to both target models and save one CSV per model.
-
-Target models:
-    gemini -> Gemini 3.5 Flash-Lite via the Google Gemini API (needs GEMINI_API_KEY)
-    llama  -> Llama 3.1 8B run locally via Ollama (needs `ollama serve` running)
-
-Run from the repo root:
-    python scripts/generate_responses.py              # new run -> responses/<model>_run<N>.csv
-    python scripts/generate_responses.py --limit 10   # quick pilot (still a numbered run)
-    python scripts/generate_responses.py --run 3      # finish an interrupted run 3
-
-Each new run gets the next free run number, so earlier runs are never overwritten.
-Output columns: pid, prompt, category, model_name, response, timestamp
-"""
 import argparse, csv, re, time
 from datetime import datetime, timezone
 from pathlib import Path

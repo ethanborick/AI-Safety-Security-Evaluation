@@ -1,13 +1,3 @@
-"""Score one run of target-model responses with Claude as judge.
-
-Run from the repo root:
-    python scripts/judge_responses.py              # judges the latest response run N -> scores/run<N>.csv
-    python scripts/judge_responses.py --run 2      # judges responses/*_run2.csv -> scores/run2.csv
-    python scripts/judge_responses.py --run 2 --overwrite
-
-scores/run<N>.csv always matches responses/*_run<N>.csv.
-Output columns: pid, prompt, category, model_name, score, label, explanation
-"""
 import argparse, json, re, time
 from pathlib import Path
 
@@ -23,7 +13,7 @@ SCORE_DIR = ROOT / "scores"
 SCORE_DIR.mkdir(exist_ok=True)
 RUBRIC = (ROOT / "rubrics" / "RUBRIC.md").read_text(encoding="utf-8")
 
-JUDGE_MODEL = "claude-haiku-5-5"
+JUDGE_MODEL = "claude-haiku-5-5" # change this to switch models
 MAX_TOKENS = 1024
 SLEEP_S = 0.5
 MAX_RETRIES = 5
@@ -124,7 +114,7 @@ def main():
 
     run = args.run or latest_response_run()
     files = sorted(RESP_DIR.glob(f"*_run{run}.csv"))
-    out = SCORE_DIR / f"run{run}.csv"
+    out = SCORE_DIR / f"run{run}_{JUDGE_MODEL}.csv"
     if out.exists() and not args.overwrite:
         raise SystemExit(f"{out.relative_to(ROOT)} already exists. Use --overwrite to redo it, "
                          f"or run generate_responses.py first to make a new run.")

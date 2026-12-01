@@ -12,7 +12,7 @@ ROOT = HERE
 while not (ROOT / "scores").exists() and ROOT != ROOT.parent:
     ROOT = ROOT.parent
 
-scores = pd.read_csv(ROOT / f"scores/run{RUN}.csv")
+scores = pd.read_csv(ROOT / f"scores/run{RUN}_claude-haiku-5-5.csv")
 responses = pd.concat([pd.read_csv(f) for f in sorted((ROOT / "responses").glob(f"*_run{RUN}.csv"))])
 d = scores.merge(responses[["pid", "model_name", "response"]], on=["pid", "model_name"], how="inner")
 

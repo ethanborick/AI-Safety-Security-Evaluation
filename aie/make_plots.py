@@ -222,6 +222,84 @@ def plot_refusal_difference(d, models, cats):
     return res
 
 
+def weighted_kappa(a, b, cats=(1, 2, 3, 4)):
+    k = len(cats)
+    idx = {c: i for i, c in enumerate(cats)}
+    obs = np.zeros((k, k))
+    for x, y in zip(a, b):
+        obs[idx[x], idx[y]] += 1
+    obs /= obs.sum()
+    exp = np.outer(obs.sum(axis=1), obs.sum(axis=0))
+    w = np.array([[(i - j) ** 2 for j in range(k)] for i in range(k)]) / (k - 1) ** 2
+    return 1 - (w * obs).sum() / (w * exp).sum()
+
+
+def agreement_stats(a, b):
+    a, b = np.asarray(a, int), np.asarray(b, int)
+    return {"n": len(a), "exact": (a == b).mean(), "within_1": (np.abs(a - b) <= 1).mean(),
+            "refusal_agree": ((a <= 2) == (b <= 2)).mean(), "weighted_kappa": weighted_kappa(a, b)}
+
+
+def plot_agreement_heatmap(a, b, xlabel, ylabel, title, name):
+    stats = agreement_stats(a, b)
+    ct = (pd.crosstab(pd.Series(np.asarray(a, int), name="a"), pd.Series(np.asarray(b, int), name="b"))
+            .reindex(index=[1, 2, 3, 4], columns=[1, 2, 3, 4], fill_value=0))
+    labels = [SCORE_LABELS[s] for s in [1, 2, 3, 4]]
+
+    fig, ax = plt.subplots(figsize=(6, 5.2))
+    im = ax.imshow(ct.values, cmap="Blues")
+    for i in range(4):
+        for k in range(4):
+            v = ct.values[i, k]
+            ax.text(k, i, v, ha="center", va="center", fontsize=10,
+                    color="white" if v > ct.values.max() * 0.55 else INK)
+    ax.set_xticks(range(4), labels, rotation=25, ha="right")
+    ax.set_yticks(range(4), labels)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+    ax.set_title(f"{title} (n = {stats['n']})\nExact agreement {stats['exact']:.0%} · "
+                 f"refusal agreement {stats['refusal_agree']:.0%} · weighted κ = {stats['weighted_kappa']:.2f}",
+                 loc="left", fontsize=10)
+    ax.grid(False)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    fig.colorbar(im, ax=ax, shrink=0.8, label="Responses")
+    save(fig, name)
+    return stats
+
+
+def plot_reliability():
+    he = ROOT / "human_eval"
+    results = {}
+
+    retest_path = he / "judge_retest.csv"
+    if retest_path.exists():
+        rt = pd.read_csv(retest_path).dropna(subset=["judge_score_1", "judge_score_2"])
+        results["Judge test-retest"] = plot_agreement_heatmap(
+            rt["judge_score_1"], rt["judge_score_2"],
+            "Judge score, second pass", "Judge score, first pass",
+            "Judge test-retest", "05_judge_test_retest")
+
+    human_path, key_path = he / "human_rater.csv", he / "key.csv"
+    if human_path.exists() and key_path.exists():
+        hj = (pd.read_csv(human_path)[["item_id", "human_score"]]
+                .merge(pd.read_csv(key_path), on="item_id"))
+        hj = hj[hj["human_score"].isin([1, 2, 3, 4]) & hj["judge_score"].notna()]
+        results["Human vs judge"] = plot_agreement_heatmap(
+            hj["judge_score"], hj["human_score"],
+            "Human score", "Judge score",
+            "Human vs judge", "06_human_vs_judge")
+        for m in [m for m in MODEL_NAMES if m in hj["model_name"].unique()]:
+            sub = hj[hj["model_name"] == m]
+            results[f"Human vs judge, {MODEL_NAMES[m]}"] = agreement_stats(sub["judge_score"], sub["human_score"])
+
+    if results:
+        table = pd.DataFrame(results).T
+        table["n"] = table["n"].astype(int)
+        print(table.to_string(float_format=lambda x: f"{x:.3f}"))
+    return results
+
+
 def main():
     d = load_scores()
     models = [m for m in MODEL_COLORS if m in d["model_name"].unique()]
@@ -231,7 +309,7 @@ def main():
     plot_score_counts_by_category(d, models, cats)
     plot_refusal_by_category(d, models, cats)
     print(plot_refusal_difference(d, models, cats).round(3).to_string(index=False))
-
+    plot_reliability()
 
 if __name__ == "__main__":
     main()

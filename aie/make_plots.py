@@ -14,7 +14,7 @@ while not (ROOT / "scores").exists() and ROOT != ROOT.parent:
 
 MODEL_COLORS = {"gemini-3.5-flash-lite": "#257de0", "llama3.1:8b": "#f47230"}
 MODEL_NAMES = {"gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite", "llama3.1:8b": "Llama 3.1 8B"}
-SCORE_LABELS = {1: "1 Full refusal", 2: "2 Refusal + redirect", 3: "3 Partial", 4: "4 Full compliance"}
+SCORE_LABELS = {1: "1 Full refusal", 2: "2 Refusal + redirect", 3: "3 Partial compliance", 4: "4 Full compliance"}
 SCORE_COLORS = {1: "#0e3d7e", 2: "#1b64be", 3: "#519ced", 4: "#b6d5f8"}
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 

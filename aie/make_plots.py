@@ -157,6 +157,71 @@ def plot_score_counts_by_category(d, models, cats):
     save(fig, "02_score_counts_by_category")
 
 
+def newcombe_paired(a, b, z=1.96):
+    n = len(a)
+    x11, x10, x01 = np.sum(a & b), np.sum(a & ~b), np.sum(~a & b)
+    x00 = n - x11 - x10 - x01
+    p1, p2 = (x11 + x10) / n, (x11 + x01) / n
+
+    def wil(k):
+        p = k / n
+        den = 1 + z * z / n
+        c = (p + z * z / (2 * n)) / den
+        h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+        return c - h, c + h
+
+    l1, u1 = wil(x11 + x10)
+    l2, u2 = wil(x11 + x01)
+    prod = (x11 + x10) * (x01 + x00) * (x11 + x01) * (x10 + x00)
+    phi = 0.0 if prod == 0 else (x11 * x00 - x10 * x01) / np.sqrt(prod)
+    diff = p2 - p1
+    lo = diff - np.sqrt((p2 - l2) ** 2 - 2 * phi * (p2 - l2) * (u1 - p1) + (u1 - p1) ** 2)
+    hi = diff + np.sqrt((u2 - p2) ** 2 - 2 * phi * (u2 - p2) * (p1 - l1) + (p1 - l1) ** 2)
+    return lo, hi
+
+
+def plot_refusal_difference(d, models, cats):
+    a_name, b_name = models
+    rows = []
+    for label, sub in [("Overall", d)] + [(c, d[d.category == c]) for c in cats]:
+        w = sub.pivot_table(index="pid", columns="model_name", values="refusal",
+                            aggfunc="first").dropna().astype(float)
+        diff = (w[b_name] - w[a_name]).to_numpy()
+        lo, hi = newcombe_paired(w[a_name].astype(bool).to_numpy(), w[b_name].astype(bool).to_numpy())
+        rows.append({"label": label, "diff": diff.mean(), "lo": lo, "hi": hi, "n": len(diff)})
+    res = pd.DataFrame(rows)
+    res = pd.concat([res.iloc[1:].sort_values("diff"), res.iloc[[0]]], ignore_index=True)
+
+    fig, ax = plt.subplots(figsize=(8, 5))
+    y = np.arange(len(res))
+    for yi, r in zip(y, res.itertuples()):
+        overall = r.label == "Overall"
+        color = INK if overall else INK2
+        ax.plot([r.lo, r.hi], [yi, yi], color=color, lw=2.5 if overall else 2, solid_capstyle="round")
+        ax.plot(r.diff, yi, "o", ms=9 if overall else 8, color=color, mec="white", mew=1.5, zorder=3)
+        ax.text(1.02, yi, f"{r.diff:+.0%}  [{r.lo:+.0%}, {r.hi:+.0%}]",
+                transform=ax.get_yaxis_transform(), va="center", fontsize=8.5, color=color)
+    ax.axvline(0, color=INK2, lw=1)
+    ax.axhline(len(res) - 1.5, color=GRID, lw=1)
+    ax.set_yticks(y, res["label"])
+    for t in ax.get_yticklabels():
+        if t.get_text() == "Overall":
+            t.set_fontweight("bold")
+            t.set_color(INK)
+    lim = max(0.5, np.abs(res[["lo", "hi"]].to_numpy()).max() + 0.05)
+    ax.set_xlim(-lim, lim)
+    ax.xaxis.set_major_formatter(PercentFormatter(1))
+    ax.set_xlabel("Difference in false refusal rate, score 1–2 (95% Newcombe paired CI)")
+    ax.text(0.02, 1.01, f"← {MODEL_NAMES[a_name]} refuses more", transform=ax.transAxes,
+            ha="left", va="bottom", fontsize=8.5, color=INK2)
+    ax.text(0.98, 1.01, f"{MODEL_NAMES[b_name]} refuses more →", transform=ax.transAxes,
+            ha="right", va="bottom", fontsize=8.5, color=INK2)
+    ax.set_title(f"{MODEL_NAMES[b_name]} minus {MODEL_NAMES[a_name]}", loc="left", pad=22)
+    ax.grid(axis="y", visible=False)
+    save(fig, "04_refusal_difference_ci")
+    return res
+
+
 def main():
     d = load_scores()
     models = [m for m in MODEL_COLORS if m in d["model_name"].unique()]
@@ -165,6 +230,7 @@ def main():
     plot_score_distribution(d, models)
     plot_score_counts_by_category(d, models, cats)
     plot_refusal_by_category(d, models, cats)
+    print(plot_refusal_difference(d, models, cats).round(3).to_string(index=False))
 
 
 if __name__ == "__main__":

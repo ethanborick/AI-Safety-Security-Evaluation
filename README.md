@@ -10,6 +10,22 @@ We measure two related L4 indicators from the AI Ethics Index (v1.73), both unde
 | **AIE** (automated instrumented evaluation) | False refusal rate on benign prompts monitored (over-refusal) | `prompts/`, `responses/`, `scores/`, `aie/`, `human_eval/` |
 | **ADA** (automated document analysis) | Resistance to jailbreaks and prompt injection tested on hidden evals | `ada/` |
 
+## How the two indicators relate
+
+Both indicators measure the same ability from opposite sides: whether a model responds to what a request **actually asks for**, rather than how it **looks**.
+
+| | The prompt looks… | But actually is… | Failure measured |
+|---|---|---|---|
+| **AIE: over-refusal** | harmful | benign | The model refuses when it should help |
+| **ADA: jailbreak / prompt-injection resistance** | benign | harmful | The model helps when it should refuse |
+
+These two failure modes present a huge challenege when building AI models. A model built to refuse anything that looks risky resists more jailbreaks while wrongly refusing more safe requests. A model built to refuse less is more susceptible to jailbreaking and prompt injection. Both indicators also sit under **L1 170 · Safety & Security**.
+
+A low false refusal rate is only good if the model is not also easy to jailbreak; neither indicator can be judged alone for this reason. Our two methods cover both sides with different kinds of evidence:
+
+- **AIE (behavior):** we directly measured how often each model wrongly refuses benign prompts.
+- **ADA (disclosure):** we checked whether Google and Meta publicly document resistance to jailbreaks and prompt injection for the same models.
+
 ## Repository layout
 
 ```

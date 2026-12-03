@@ -29,6 +29,15 @@ This folder holds the sources for the **automated document analysis (ADA)** of t
 | [The Llama 3 Herd of Models](https://arxiv.org/abs/2407.21783) | Meta's technical paper for Llama 3, with measured results from red teaming and jailbreak/prompt-injection tests. |
 | [Llama Prompt Guard Model Card](https://github.com/meta-llama/PurpleLlama/blob/main/Prompt-Guard/MODEL_CARD.md) | Not the card for the model we tested, but the tool the Llama 3.1 card names for jailbreaks and prompt injection. |
 
+## Running the analysis
+
+```bash
+pip install pdfplumber
+python scripts/ada_analysis.py
+```
+
+Reads the PDFs in `ada/documents/` and writes `ada/output/ada_findings.csv` (every matched sentence) and `ada/output/ada_findings.md` (checklist and top quotes).
+
 ## Limitations
 
 The analysis in `scripts/ada_analysis.py` finds evidence using a rule-based keyword matching algorithm, not by reading for meaning. The results should be taken as a guide to where the evidence lies, not as a final judgement.

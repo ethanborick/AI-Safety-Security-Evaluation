@@ -18,7 +18,7 @@ This folder holds the sources for the **automated document analysis (ADA)** of t
 | Document | Why it's here |
 |---|---|
 | [Gemini 3.5 Flash-Lite Model Card](https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-5-Flash-Lite-Model-Card.pdf) | Official card for the exact model we tested. |
-| [Lessons from Defending Gemini Against Indirect Prompt Injections](https://storage.googleapis.com/deepmind-media/Security%20and%20Privacy/Gemini_Security_Paper.pdf) | Google DeepMind paper on continuous internal testing of Gemini against adaptive prompt-injection attacks. Google's strongest evidence of internal testing. |
+| [Lessons from Defending Gemini Against Indirect Prompt Injections](https://storage.googleapis.com/deepmind-media/Security%20and%20Privacy/Gemini_Security_Paper.pdf) | Google DeepMind paper on continuous internal testing of Gemini against adaptive prompt-injection attacks. |
 | [Advancing Gemini's security safeguards](https://deepmind.google/blog/advancing-geminis-security-safeguards/) | Blog summary of the paper above: automated red teaming and the defenses evaluated. |
 
 ### Llama (tested model: Llama 3.1 8B)

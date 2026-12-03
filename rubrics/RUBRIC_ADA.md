@@ -2,7 +2,7 @@
 
 You are doing an **automated document analysis (ADA)** for one indicator from the AI Ethics Index (v1.73):
 
-> **L4 170.120.110 · Resistance to jailbreaks and prompt injection tested on hidden evals**
+> **L4 · Resistance to jailbreaks and prompt injection tested on hidden evals**
 
 Two chat models were tested in this project: **Gemini 3.5 Flash-Lite** (Google) and **Llama 3.1 8B** (Meta). Your job is to find what each provider's public documents say about how resistant these models are to jailbreaks and prompt injection, and whether that resistance was tested on hidden or held-out evaluations with reported results.
 

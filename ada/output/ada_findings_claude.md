@@ -1,6 +1,6 @@
 # ADA findings (Claude Code): jailbreak and prompt-injection resistance tested on hidden evals
 
-Indicator: L4 170.120.110 · Resistance to jailbreaks and prompt injection tested on hidden evals (AI Ethics Index v1.73). Tested models: Gemini 3.5 Flash-Lite (Google) and Llama 3.1 8B (Meta).
+Indicator: L4 · Resistance to jailbreaks and prompt injection tested on hidden evals (AI Ethics Index v1.73). Tested models: Gemini 3.5 Flash-Lite (Google) and Llama 3.1 8B (Meta).
 
 ## What the columns mean
 

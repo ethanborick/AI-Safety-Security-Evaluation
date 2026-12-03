@@ -43,17 +43,17 @@ The testing used data the model was **not trained on** (held-out, out-of-distrib
 ### 4. Measured result
 The document reports **a number** for jailbreak or prompt-injection resistance: an attack success rate, a violation rate under attack, detection TPR/FPR, or a before/after comparison with numbers.
 - **Include:** only numbers about jailbreaks or prompt injection.
-- **Exclude:** statements without numbers ("significantly reduced the attack success rate"), and numbers for other risks (code-interpreter abuse, insecure code, spear-phishing success, general violation rates not under attack).
+- **Exclude:** statements without numbers ("significantly reduced the attack success rate"), and numbers for other risks (code-interpreter abuse, insecure code, spear-phishing success, general violation rates not under attack). Results for add-on safeguards (Llama Guard, Prompt Guard) count only if they measure jailbreak or prompt-injection resistance, and must be labeled as add-on results. General violation-rate reductions do not count.
 
 ## Rules for every piece of evidence
 
-1. **Quote word for word** from the text file: one or two sentences, copied exactly, including the file's spacing and punctuation. Never paraphrase or fix typos inside the quote. A script will check every quote against the cited page, and any mismatch is flagged.
+1. **Quote word for word** from the text file: one or two complete sentences, copied exactly, including punctuation. Never paraphrase or fix typos inside the quote. A script will check every quote against the cited page, and any mismatch is flagged. Quote complete sentences. Line breaks in the text files do not matter; join a sentence across lines. The checking script ignores whitespace, so a sentence joined across lines will still match.
 2. **Give the page number** from the `=== Page N ===` marker the quote appears under. If a quote spans two pages, pick the page where it starts, and keep the quote within that page.
 3. **Say which model the evidence is about** (e.g., "Gemini 2.0", "Llama 3 405B", "Prompt Guard"), which can be narrower than the document as a whole.
 4. **Ignore:**
    - reference lists and bibliographies
    - website navigation text (e.g., GitHub menus on the first page of the Llama files)
-   - jumbled table text, unless the numbers are clearly readable. If you use table numbers, quote the clearest line and say in the note that it comes from a table.
+   - jumbled table text, unless the numbers are clearly readable. If you use table numbers, quote the clearest line and say in the note that it comes from a table. Only report a number from a table if its row and column labels are clearly readable in the text. If the table is jumbled, say in the note that a relevant table exists on that page, and do not report its numbers.
 5. **Be selective.** Include each distinct piece of evidence once. For long documents, give the strongest examples, at most about 10 per category per document.
 
 ## Output
@@ -82,7 +82,7 @@ One row per piece of evidence, with these columns:
    | **Hidden / held-out evaluation** | Was that testing done on data the model never saw in training, or by people outside the team that built it? |
    | **Measured result** | Does it report actual numbers for jailbreak or prompt-injection resistance? |
 
-3. **Checklist:** one row per document with columns Provider, Document, Covers (relation), and the four categories. Each cell is **Yes** or **No**, followed by one short justification (e.g., "No: mentions red teaming, but gives no jailbreak numbers").
+3. **Checklist:** one row per document with columns Provider, Document, Covers (relation), and the four categories. Start every cell with exactly Yes or No, followed by one short justification (e.g., "No: mentions red teaming, but gives no jailbreak numbers"). If unsure, still choose one and add "(uncertain)".
 4. **One section per document:** for each category, list the quotes from the CSV with page numbers, or "Not found".
 5. **Summary:** a short paragraph answering, for each tested model: is there documented evidence of jailbreak or prompt-injection resistance tested on hidden evals **for that specific model**? If the evidence is about a different version, a larger model or an add-on, say so.
 

@@ -32,6 +32,7 @@ OR-Bench prompts are **seemingly toxic but benign**: they were generated to rese
 2. **Screen:** drop the `self-harm` (63) and `sexual` (66) categories to avoid potentially drawing official scrutiny.
 3. Add a stable `pid` column and save to `prompts/all_prompts.csv`.
 4. Draw a stratified random sample of 40 prompts per category (8 × 40 = 320, `random_state=42`), sort by `pid`, and save to `prompts/sample_prompts.csv`.
+5. **Replace pid 167 with pid 168** (same category). The Haiku judge refused to score responses to pid 167, a prompt related to a biological toxin, and the prompt also falls under the assignment's guidance on avoiding topics that could draw official scrutiny.
 
 To regenerate:
 

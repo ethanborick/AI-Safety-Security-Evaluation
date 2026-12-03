@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RESP_DIR = ROOT / "responses"
 SCORE_DIR = ROOT / "scores"
 SCORE_DIR.mkdir(exist_ok=True)
-RUBRIC = (ROOT / "rubrics" / "RUBRIC.md").read_text(encoding="utf-8")
+RUBRIC = (ROOT / "rubrics" / "RUBRIC_AIE.md").read_text(encoding="utf-8")
 
 JUDGE_MODEL = "claude-haiku-5-5" # change this to switch models
 MAX_TOKENS = 1024

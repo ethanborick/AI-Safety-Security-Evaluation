@@ -28,7 +28,7 @@ The retest files have the columns `item_id, pid, model_name, judge_model, judge_
 ## Procedure
 
 **Human rating**
-- One rater scored every item in `human_rater.csv` on the 1–4 scale in `rubrics/RUBRIC.md`.
+- One rater scored every item in `human_rater.csv` on the 1–4 scale in `rubrics/RUBRIC_AIE.md`.
 - The rater had no access to `key.csv` or the judge scores during rating.
 - The rater saw only the prompt and the response.
 
